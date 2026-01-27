@@ -5,9 +5,25 @@ export const Zumi_Config = {
     actionMode: { en: 'Operation Mode', ko: '작동 모드' },
     modeSequential: { en: 'Sequential', ko: '순차 모드' },
     modeImmediate: { en: 'Immediate', ko: '즉시 모드' },
+
+    modeDescSequential: {
+        en: 'Sequential: Send next after current command finishes',
+        ko: '순차: 명령 완료 후 다음 명령 전송'
+    },
+    modeDescImmediate: {
+        en: 'Immediate: Send regardless of current execution',
+        ko: '즉시: 완료 상관없이 즉시 전송'
+    },
+
+    retries: { en: 'Communication Retries', ko: '통신 재시도 횟수' },
+    retriesDesc: {
+        en: 'Increase this value if the connection is unstable (Default: 5).',
+        ko: '통신이 불안정할 경우 횟수를 늘려주세요. (기본값: 5)'
+    },
+    retryCount: { en: ' times', ko: '회' },
+
     save: { en: 'Save', ko: '저장' },
     close: { en: 'Close', ko: '닫기' },
-
 };
 
 export const Form_Name = {
@@ -83,9 +99,24 @@ export const Form_ledPattern = {
 
 //---------------------------------------------------//
 
+export const Form_volume_note_command = {
+    'en': 'set note volume to [NOTE_VOL] %',
+    'ko': '음계 볼륨을 [NOTE_VOL] %로 정하기',
+};
+
+export const Form_play_note_command = {
+    'en': 'play note [NOTE] for [NOTE_TIME] seconds',
+    'ko': '[NOTE] 음을 [NOTE_TIME] 초 동안 연주하기',
+};
+
+export const Form_play_note_command2 = {
+    'en': 'play [NOTE] in octave [OCTAVE] for [NOTE_TIME] seconds',
+    'ko': '[OCTAVE] 옥타브 [NOTE] 음을 [NOTE_TIME] 초 동안 연주하기',
+};
+
 export const Form_play_sound_command = {
-    'en': 'Play sound [NOTE]',
-    'ko': '사운드 재생 [NOTE]',
+    'en': 'Play sound [SOUND]',
+    'ko': '사운드 재생 [SOUND]',
 };
 
 export const Form_camera_command = {
@@ -280,7 +311,6 @@ export const Form_boolean_marker_detect = {
 
 //---------------------------------------------------//
 
-
 export const Funtion_getBtnReading = {
     red: { en: 'red', ko: '빨강' },
     blue: { en: 'blue', ko: '파랑' },
@@ -312,6 +342,21 @@ export const Menu_lineChangeSelector = {
 //     green: { en: 'green', ko: '초록' },
 //     yellow: { en: 'yellow', ko: '노랑' },
 // };
+
+export const Menu_note_list = {
+    n0:  { en: 'C', ko: '도' },
+    n1:  { en: 'C#', ko: '도#' },
+    n2:  { en: 'D', ko: '레' },
+    n3:  { en: 'D#', ko: '레#' },
+    n4:  { en: 'E', ko: '미' },
+    n5:  { en: 'F', ko: '파' },
+    n6:  { en: 'F#', ko: '파#' },
+    n7:  { en: 'G', ko: '솔' },
+    n8:  { en: 'G#', ko: '솔#' },
+    n9:  { en: 'A', ko: '라' },
+    n10: { en: 'A#', ko: '라#' },
+    n11: { en: 'B', ko: '시' }
+};
 
 export const Menu_btnPressed = {
     pressed: { en: 'when pressed', ko: '눌렸을 때' },

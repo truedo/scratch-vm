@@ -24,6 +24,10 @@ const {
     Form_ledControl,
     Form_ledPattern,
 
+    Form_volume_note_command,
+    Form_play_note_command,
+    Form_play_note_command2,
+
     Form_play_sound_command,
     Form_camera_command,
     Form_emotion_command,
@@ -74,6 +78,8 @@ const {
 
     Funtion_getBtnReading,
     Funtion_getDetectorState,
+
+    Menu_note_list,
 
     Menu_lineChangeSelector,
     //Menu_detectorBtn,
@@ -182,6 +188,8 @@ const CommandType = {
     COMMAND_SCREEN_TOGGLE: 240,
     COMMAND_EMOTION_CHANGE: 241,
     COMMAND_PLAY_SOUND: 242,
+    COMMAND_PLAY_NOTE: 243,
+    COMMAND_VOLUME_NOTE: 244,
 
     COMMAND_MOTOR_CALIBRATION_READ: 245,
     COMMAND_MOTOR_CALIBRATION_START: 247,
@@ -259,6 +267,8 @@ const CommandType_DATA_LENGTH = {
     COMMAND_SCREEN_TOGGLE: 1,
     COMMAND_EMOTION_CHANGE: 1,
     COMMAND_PLAY_SOUND: 1,
+    COMMAND_PLAY_NOTE: 3,
+    COMMAND_VOLUME_NOTE: 1,
 
     COMMAND_MOTOR_CALIBRATION_START: 0,
     COMMAND_MOTOR_CALIBRATION_READ: 0,
@@ -346,6 +356,8 @@ class Scratch3Esp32Serial {
 
         this.motorTrigger = false;
 
+        this.max_send_retries = 5; // 최대 재전송 횟수
+
         // Web Serial API 지원 여부 확인
         if ('serial' in navigator) {
             console.log("Web Serial API is supported.");
@@ -421,9 +433,27 @@ class Scratch3Esp32Serial {
         this.runtime.on('PROJECT_STOP_ALL', () => {
             //"// 플래그 초기화"
             console.log("PROJECT_STOP_ALL");
-            this.move_stop();
+          //  this.move_stop();
         });
 
+// 1. 함수 바인딩 (함수가 아래에 정의되어 있어야 에러가 안 납니다)
+       // this._onTargetCreated = this._onTargetCreated.bind(this);
+        this._playNoteForPicker = this._playNoteForPicker.bind(this);
+
+        // 2. 런타임 이벤트 리스너 등록
+       // this.runtime.on('targetWasCreated', this._onTargetCreated);
+        this.runtime.on('PLAY_NOTE', this._playNoteForPicker);
+    }
+
+    /**
+     * 건반(Note Picker)을 누를 때 실행되는 함수
+     * @param {number} note - 선택된 음계 값 (예: 60, 62...)
+     * @param {string} category - 악기 카테고리 (필요 시)
+     */
+    _playNoteForPicker (note, category) {
+        //console.log("🎹 Zumi 건반 클릭됨! 음계 값:", note);
+        this.play_note_select(note);
+        // 콘솔에 로그 출력
     }
 
     _setLocale () {
@@ -584,18 +614,74 @@ class Scratch3Esp32Serial {
                     blockType: BlockType.LABEL,
                     text: Form_groupDisplay[theLocale],
                 },
+
                 { //사운드 : AI 인식 이후 사운드 에러 발생
                     opcode: 'play_sound_command',
                     blockType: BlockType.COMMAND,
                     text: Form_play_sound_command[theLocale],
                     arguments: {
-                        NOTE: {
+                        SOUND: {
                             type: ArgumentType.STRING,
                             menu: 'soundSelector',
                             defaultValue: '0'
                         }
                     }
                 },
+                {
+                    opcode: 'volume_note_command',
+                    blockType: BlockType.COMMAND,
+                    text: Form_volume_note_command[theLocale],
+                    arguments: {
+                     NOTE_VOL: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: 10,
+                            acceptReporters: true,
+                        },
+                    }
+                },
+                {
+                    opcode: 'play_note_command',
+                    blockType: BlockType.COMMAND,
+                    text: Form_play_note_command[theLocale],
+
+                    arguments: {
+                        NOTE: {
+                            type: ArgumentType.NOTE,
+                            defaultValue: 24,
+                            acceptReporters: true,
+                        },
+                        NOTE_TIME: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: 0.5,
+                            acceptReporters: true,
+                        },
+                    }
+                },
+                {
+                    opcode: 'play_note_command2',
+                    blockType: BlockType.COMMAND,
+                    text: Form_play_note_command2[theLocale],
+
+                    arguments: {
+                        OCTAVE: {
+                            type: ArgumentType.NUMBER,
+                            menu: 'octaves',
+                            defaultValue: '2'
+                        },
+                        NOTE: {
+                            type: ArgumentType.STRING,
+                            menu: 'notes',
+                            defaultValue: '0'
+                        },
+                        NOTE_TIME: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: 0.5,
+                            acceptReporters: true,
+                        },
+                    }
+                },
+
+
                 { //화면 전환
                     opcode: 'show_camera_command',
                     blockType: BlockType.COMMAND,
@@ -771,7 +857,7 @@ class Scratch3Esp32Serial {
                             defaultValue: '0'
                         },
                         TURN_ANGLE: {
-                            type: ArgumentType.ANGLE,
+                            type: ArgumentType.NUMBER,
                             defaultValue: 90,
                             acceptReporters: true,
                         },
@@ -793,7 +879,7 @@ class Scratch3Esp32Serial {
                             defaultValue: '0'
                         },
                         TURN_ANGLE: {
-                            type: ArgumentType.ANGLE,
+                            type: ArgumentType.NUMBER,
                             defaultValue: 90,
                             acceptReporters: true,
                         },
@@ -1197,6 +1283,39 @@ class Scratch3Esp32Serial {
                         ]
                     },
 
+                    octaves: {
+                        acceptReporters: false,
+                        items: [
+                            { text: "0", value: '0' },
+                            { text: "1", value: '1' },
+                            { text: "2", value: '2' },
+                            { text: "3", value: '3' },
+                            { text: "4", value: '4' },
+                            { text: "5", value: '5' },
+                            { text: "6", value: '6' },
+                            { text: "7", value: '8' },
+                            { text: "8", value: '8' },
+                        ]
+                    },
+
+                    notes: {
+                        acceptReporters: false,
+                        items: [
+                            { text: Menu_note_list.n0[theLocale], value: '0' },
+                            { text: Menu_note_list.n1[theLocale], value: '1' },
+                            { text: Menu_note_list.n2[theLocale], value: '2' },
+                            { text: Menu_note_list.n3[theLocale], value: '3' },
+                            { text: Menu_note_list.n4[theLocale], value: '4' },
+                            { text: Menu_note_list.n5[theLocale], value: '5' },
+                            { text: Menu_note_list.n6[theLocale], value: '6' },
+                            { text: Menu_note_list.n7[theLocale], value: '7' },
+                            { text: Menu_note_list.n8[theLocale], value: '8' },
+                            { text: Menu_note_list.n9[theLocale], value: '9' },
+                            { text: Menu_note_list.n10[theLocale], value: '10' },
+                            { text: Menu_note_list.n11[theLocale], value: '11' }
+                        ]
+                    },
+
                     btnPressed: {
                         acceptReporters: false,
                         items: [
@@ -1451,8 +1570,6 @@ class Scratch3Esp32Serial {
         groupAI(args){
         }
 
-
-
     // ===============================================
     // 개별 블록 함수 (동작 상태 확인 함수)
     // ===============================================
@@ -1474,11 +1591,10 @@ class Scratch3Esp32Serial {
     }
 
     async sendAndAwaitZumi(mode, command, ...args) {
-        const MAX_RETRIES = 5;      // 최대 재전송 횟수
         const START_TIMEOUT = 250; // 명령 시작(1이 되기까지) 대기 시간 (1초)
-        console.log(`- 명령 시작`);
-        for (let i = 0; i < MAX_RETRIES; i++) {
-            console.log(`명령 전송 시도 (${i + 1}/${MAX_RETRIES})...`);
+        console.log(`- 명령 시작`,command);
+        for (let i = 0; i < this.max_send_retries; i++) {
+            console.log(`명령 전송 시도 (${i + 1}/${this.max_send_retries})...`);
 
             this.sendCommand(command, ...args);
 
@@ -1512,16 +1628,16 @@ class Scratch3Esp32Serial {
 
     // pstat이 변경되지 않는 명령들을 sendingloop에서 전송을 완료하는게 목적
     async waitForSendLoopCheck(mode, command, ...args) {
-        const MAX_RETRIES = 5;      // 최대 재전송 횟수
         const START_TIMEOUT = 100; // 명령 시작(1이 되기까지) 대기 시간 (1초)
 
         this.checkedSendLoop = 1;
         this.sendCommand(command, ...args);
         console.log(`- 명령 시작`);
+        console.log(this.checkedSendLoop);
         if(mode ==  ActionMode.MODE_SEQUENTIAL)
         {
-            for (let i = 0; i < MAX_RETRIES; i++) {
-                console.log(`sendingloop 기다리기 (${i + 1}/${MAX_RETRIES})...`);
+            for (let i = 0; i < this.max_send_retries; i++) {
+                console.log(`sendingloop 기다리기 (${i + 1}/${this.max_send_retries})...`);
 
             // this.sendCommand(command, ...args);
 
@@ -1547,7 +1663,6 @@ class Scratch3Esp32Serial {
 
     // pstat이 변경되지 않는 명령들을 sendingloop에서 전송을 완료하는게 목적
     async waitForSendLoopCheck_text(mode, payloadBytes) {
-        const MAX_RETRIES = 5;      // 최대 재전송 횟수
         const START_TIMEOUT = 100; // 명령 시작(1이 되기까지) 대기 시간 (1초)
 
         this.checkedSendLoop = 1;
@@ -1555,8 +1670,8 @@ class Scratch3Esp32Serial {
         console.log(`- 명령 시작`);
         if(mode ==  ActionMode.MODE_SEQUENTIAL)
         {
-            for (let i = 0; i < MAX_RETRIES; i++) {
-                console.log(`sendingloop 기다리기 (${i + 1}/${MAX_RETRIES})...`);
+            for (let i = 0; i < this.max_send_retries; i++) {
+                console.log(`sendingloop 기다리기 (${i + 1}/${this.max_send_retries})...`);
 
             // this.sendCommand(command, ...args);
 
@@ -1656,11 +1771,88 @@ class Scratch3Esp32Serial {
     // 개별 블록 함수 (소리 화면)
     // ===============================================
 
+
+    play_note_select(note) {
+        //console.log("🎹 Zumi 건반 클릭됨! 음계 값:", note);
+        return this.waitForSendLoopCheck(
+            this.actionMode,
+            CommandType.COMMAND_PLAY_NOTE,
+            note,
+            0,
+            100,
+            3
+        );
+    }
+
+    volume_note_command(args) {
+
+      return this.waitForSendLoopCheck(
+            this.actionMode,
+            CommandType.COMMAND_VOLUME_NOTE,
+            args.NOTE_VOL
+        );
+    }
+
+    play_note_command(args) {
+        const timeInSeconds = parseFloat(args.NOTE_TIME);
+        let timeInMs = Math.floor(timeInSeconds * 1000); // 밀리초(ms) 단위로 변환
+        // 255ms 초과 여부에 따라 상위/하위 바이트를 분리합니다.
+        let timeHigh = 0;
+        let timeLow = 0;
+
+        if (timeInMs < 256) { // 256ms 미만 (0x00FF 이하)
+            timeLow = timeInMs;
+        } else {
+            timeHigh = Math.floor(timeInMs / 256); // 상위 바이트 (몫)
+            timeLow = timeInMs % 256;              // 하위 바이트 (나머지)
+        }
+
+        //console.log(timeHigh, timeLow)
+
+        return this.waitForSendLoopCheck(
+            this.actionMode,
+            CommandType.COMMAND_PLAY_NOTE,
+            args.NOTE,
+            timeHigh,            // 시간 상위 바이트
+            timeLow              // 시간 하위 바이트
+        );
+    }
+
+    play_note_command2(args) {
+        const timeInSeconds = parseFloat(args.NOTE_TIME);
+        let timeInMs = Math.floor(timeInSeconds * 1000); // 밀리초(ms) 단위로 변환
+        // 255ms 초과 여부에 따라 상위/하위 바이트를 분리합니다.
+        let timeHigh = 0;
+        let timeLow = 0;
+
+        if (timeInMs < 256) { // 256ms 미만 (0x00FF 이하)
+            timeLow = timeInMs;
+        } else {
+            timeHigh = Math.floor(timeInMs / 256); // 상위 바이트 (몫)
+            timeLow = timeInMs % 256;              // 하위 바이트 (나머지)
+        }
+
+        let _octave = parseInt(args.OCTAVE);
+        let _note = parseInt(args.NOTE);
+
+        let finalNote = (_octave*12)+_note;
+
+       //console.log(_octave, _note, finalNote)
+
+        return this.waitForSendLoopCheck(
+            this.actionMode,
+            CommandType.COMMAND_PLAY_NOTE,
+            finalNote,
+            timeHigh,            // 시간 상위 바이트
+            timeLow              // 시간 하위 바이트
+        );
+    }
+
     play_sound_command(args) {
         return this.waitForSendLoopCheck(
             this.actionMode,
             CommandType.COMMAND_PLAY_SOUND,
-            args.NOTE
+            args.SOUND
         );
     }
 
@@ -3096,186 +3288,104 @@ openConfig() {
 
 
 
-
-
 _openConfig() {
-    // 이미 열려있으면 삭제
     const oldModal = document.getElementById('zumi-config-modal');
     if (oldModal) oldModal.remove();
 
     const modal = document.createElement('div');
     modal.id = 'zumi-config-modal';
-    modal.style = `
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0,0,0,0.5);
-        z-index: 99999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+
+    // 스타일을 별도 변수로 분리하여 가독성 향상
+    const overlayStyle = `
+        position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6); backdrop-filter: blur(2px);
+        z-index: 99999; display: flex; align-items: center; justify-content: center;
+        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
     `;
+
+    modal.style = overlayStyle;
 
     modal.innerHTML = `
         <div style="
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            width: 320px;
-            font-size: 16px;
+            background: white; border-radius: 16px; width: 360px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;
+            animation: modalFadeIn 0.3s ease-out;
         ">
-            <h3>${Zumi_Config.title[theLocale]}</h3>
-
-            <!--
-            <div style="text-align:center; margin-bottom:10px;">
-                <img src="data:image/png;base64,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"
-                    width="100" height="100">
+            <div style="background: #4C97FF; padding: 15px 20px; color: white; display: flex; align-items: center;">
+                <h3 style="margin: 0; font-size: 18px;">⚙️ ${Zumi_Config.title[theLocale]}</h3>
             </div>
-            -->
+
+            <div style="padding: 20px;">
 <!--
-            <label>통신 간격 선택</label><br>
-            <select id="esp32-port-select" style="width:100%; margin-bottom: 10px;">
-                <option>100 ms</option>
-                <option>150 ms</option>
-                <option>200 ms</option>
-            </select>
+                <div style="text-align:center; margin-bottom:15px;">
+                     <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQ..." width="60" style="border-radius: 10px;">
+                </div>
 -->
-            <label>${Zumi_Config.actionMode[theLocale]}</label><br>
+                <div style="margin-bottom: 20px;">
+                    <label style="display: block; font-weight: bold; margin-bottom: 8px; color: #575E75;">
+                        ${Zumi_Config.actionMode[theLocale]}
+                    </label>
+                    <div style="font-size: 11px; color: #777; margin-bottom: 8px; line-height: 1.5; background: #F8F9FB; padding: 10px; border-radius: 8px; border-left: 4px solid #4C97FF;">
+                        • ${Zumi_Config.modeDescSequential[theLocale]}<br>
+                        • ${Zumi_Config.modeDescImmediate[theLocale]}
+                    </div>
+                    <select id="esp32-mode" style="width:100%; padding: 8px; border: 2px solid #E0E0E0; border-radius: 8px; background: white;">
+                        <option value="0" ${this.actionMode === 0 ? 'selected' : ''}>${Zumi_Config.modeSequential[theLocale]}</option>
+                        <option value="1" ${this.actionMode === 1 ? 'selected' : ''}>${Zumi_Config.modeImmediate[theLocale]}</option>
+                    </select>
+                </div>
 
-            <select id="esp32-mode" style="width:100%; margin-bottom: 10px;">
-                <option value="0">${Zumi_Config.modeSequential[theLocale]}</option>
-                <option value="1">${Zumi_Config.modeImmediate[theLocale]}</option>
-            </select>
+                <div style="margin-bottom: 25px;">
+                    <label style="display: block; font-weight: bold; margin-bottom: 4px; color: #575E75;">
+                        ${Zumi_Config.retries[theLocale]}
+                    </label>
 
+                    <div style="font-size: 11px; color: #999; margin-bottom: 8px; line-height: 1.3;">
+                        ${Zumi_Config.retriesDesc[theLocale]}
+                    </div>
 
-            <div style="margin-top: 15px; text-align:right;">
-                <button id="esp32-save-btn">${Zumi_Config.save[theLocale]}</button>
-                <button id="esp32-close-btn">${Zumi_Config.close[theLocale]}</button>
+                    <select id="esp32-retries" style="width:100%; padding: 8px; border: 2px solid #E0E0E0; border-radius: 8px; background: white;">
+                        ${[1, 3, 5, 10, 15, 20, 25, 30].map(num => {
+                            const isSelected = (this.max_send_retries === num) || (!this.max_send_retries && num === 5);
+                            return `<option value="${num}" ${isSelected ? 'selected' : ''}>${num}${Zumi_Config.retryCount[theLocale]}</option>`;
+                        }).join('')}
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button id="esp32-close-btn" style="
+                        padding: 10px 20px; border: none; background: #F0F0F0;
+                        border-radius: 8px; cursor: pointer; font-weight: bold; color: #575E75;
+                    ">${Zumi_Config.close[theLocale]}</button>
+                    <button id="esp32-save-btn" style="
+                        padding: 10px 20px; border: none; background: #4C97FF;
+                        border-radius: 8px; cursor: pointer; font-weight: bold; color: white;
+                    ">${Zumi_Config.save[theLocale]}</button>
+                </div>
             </div>
         </div>
+        <style>
+            @keyframes modalFadeIn {
+                from { opacity: 0; transform: translateY(-20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            #esp32-mode:focus, #esp32-retries:focus { border-color: #4C97FF; }
+            #esp32-save-btn:hover { background: #3373CC !important; }
+            #esp32-close-btn:hover { background: #E0E0E0 !important; }
+        </style>
     `;
 
     document.body.appendChild(modal);
 
-    // 닫기 버튼 이벤트
+    // 이벤트 바인딩
     document.getElementById('esp32-close-btn').onclick = () => modal.remove();
-
-    // 저장 버튼 이벤트
     document.getElementById('esp32-save-btn').onclick = () => {
-      //  this.testMode = document.getElementById('esp32-port-select').value;
-       // this.actionMode = document.getElementById('esp32-mode').value;
-        this.actionMode = Number(
-            document.getElementById('esp32-mode').value
-        );
-        console.log('Saved config:',this.actionMode);
-
+        this.actionMode = Number(document.getElementById('esp32-mode').value);
+        this.max_send_retries = Number(document.getElementById('esp32-retries').value);
+        console.log('Zumi Config Saved:', { mode: this.actionMode, retries: this.max_send_retries });
         modal.remove();
     };
 }
-
-// _openConfig() {
-//     // 이미 열려있으면 삭제
-//     const oldModal = document.getElementById('zumi-config-modal');
-//     if (oldModal) oldModal.remove();
-
-//     const modal = document.createElement('div');
-//     modal.id = 'zumi-config-modal';
-//     modal.style = `
-//         position: fixed;
-//         top: 0; left: 0; right: 0; bottom: 0;
-//         background: rgba(0,0,0,0.5);
-//         z-index: 99999;
-//         display: flex;
-//         align-items: center;
-//         justify-content: center;
-//     `;
-
-//     modal.innerHTML = `
-//         <div style="
-//             background: white;
-//             padding: 20px;
-//             border-radius: 12px;
-//             width: 320px;
-//             font-size: 16px;
-//         ">
-//             <h3>ESP32 설정</h3>
-
-//             <label>포트 선택</label><br>
-//             <select id="esp32-port-select" style="width:100%; margin-bottom: 10px;">
-//                 <option>COM3</option>
-//                 <option>COM4</option>
-//             </select>
-
-//             <label>통신 속도</label><br>
-//             <input id="esp32-baud" type="number" value="115200" style="width:100%;">
-
-//             <div style="margin-top: 15px; text-align:right;">
-//                 <button id="esp32-save-btn">저장</button>
-//                 <button id="esp32-close-btn">닫기</button>
-//             </div>
-//         </div>
-//     `;
-
-//     document.body.appendChild(modal);
-
-//     // 닫기 버튼 이벤트
-//     document.getElementById('esp32-close-btn').onclick = () => modal.remove();
-
-//     // 저장 버튼 이벤트
-//     document.getElementById('esp32-save-btn').onclick = () => {
-//         const port = document.getElementById('esp32-port-select').value;
-//         const baud = document.getElementById('esp32-baud').value;
-
-//         console.log('Saved config:', port, baud);
-
-//         modal.remove();
-//     };
-// }
-
-
-    /*
-    // 시리얼 포트로 데이터 쓰기
-    // @param {object} args - 블록에서 전달된 인수
-    // 사용하지 않음 x
-
-    async writeValue (args) {
-        // const encoder = new TextEncoder();
-        // const writer = port.writable.getWriter();
-        // await writer.write(encoder.encode(sendData));
-        // writer.releaseLock();
-
-        let writer = null;
-        try {
-            //await this.writer.write(encoder.encode(data));
-
-            writer = this.serialPort.writable.getWriter();
-            // const data = String(args.TEXT) + '\n'; // ESP32가 줄바꿈을 인식하도록 추가
-            // const encoder = new TextEncoder();
-
-            const encoder = new TextEncoder(); // TextEncoder는 기본적으로 UTF-8을 사용하지만, 명시적으로 확인
-            const data = encoder.encode(args.TEXT + '\n'); // 텍스트에 줄바꿈(\n) 추가
-
-            await writer.write(data);
-
-            console.log("SUCCESS: writeValue.");
-
-        } catch (error) {
-            console.error('Serial write failed:', error);
-        } finally {
-                // 4. 오류 여부와 관계없이 락 해제
-                if (writer) {
-                    writer.releaseLock();
-                }
-            }
-    }
-
-    // 클래스 이름 값을 가져오기
-    _detectReading(detectKey) {
-        if (this.hasOwnProperty(detectKey)) {
-            return this[detectKey];
-        }
-        return 0;
-    }
-    */
 
 
 }
