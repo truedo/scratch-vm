@@ -2920,7 +2920,7 @@ class Scratch3Esp32Serial {
                 } else {
                     this.receiverState = this.StateLoading.Failure;
                     this.receiverMessage = "Error: Invalid Start Byte 1";
-                    console.log(receiverMessage);
+                    console.log(this.receiverMessage);
                     return this.receiverState;
                 }
             } else if (this.receiverIndex === 1) {
@@ -2930,7 +2930,7 @@ class Scratch3Esp32Serial {
                 } else {
                     this.receiverState = this.StateLoading.Failure;
                     this.receiverMessage = "Error: Invalid Start Byte 2";
-                    console.log(receiverMessage);
+                    console.log(this.receiverMessage);
                     return this.receiverState;
                 }
             }
@@ -3030,22 +3030,39 @@ class Scratch3Esp32Serial {
         }
     }
 
+    // async readSerial() {
+    //     if (!this.serialPort || !this.serialPort.readable) return;
+    //     this.reader = this.serialPort.readable.getReader();
+    //     while (true) {
+    //         try {
+    //             const { value, done } = await this.reader.read();
+    //             if (done)
+    //                 {
+    //                     console.log("readSerial:(try)done");
+    //                     break;
+    //                 }
+    //             this.processRawData(value); // Receiver 역할 수행
+    //         } catch (error) {
+    //             // 포트가 닫힌 경우 등
+    //             console.log("readSerial:(catch)port close");
+    //             break;
+    //         }
+    //     }
+    // }
+
     async readSerial() {
         if (!this.serialPort || !this.serialPort.readable) return;
-
         this.reader = this.serialPort.readable.getReader();
-
-        while (true) {
-            try {
+        try {
+            while (true) {
                 const { value, done } = await this.reader.read();
-                if (done) break;
-
-                this.processRawData(value); // Receiver 역할 수행
-
-            } catch (error) {
-                // 포트가 닫힌 경우 등
-                break;
+                if (done) { console.log("readSerial:(try)done"); break; }
+                this.processRawData(value);
             }
+        } catch (error) {
+            console.log("readSerial:(catch)port close");
+        } finally {
+            this.reader.releaseLock();
         }
     }
 
