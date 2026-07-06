@@ -2602,7 +2602,7 @@ class Scratch3Esp32Bluetooth {
 
             if(args.STATE == 'on'){
                 this._current_request |= requestValue;
-               // console.log(this._current_request);
+                // console.log(this._current_request);
                 // this.sendCommand(CommandType.COMMAND_NONE)
                 return this.waitForSendLoopCheck(
                     this.actionMode,
@@ -2612,7 +2612,7 @@ class Scratch3Esp32Bluetooth {
             else{
                 this._current_request &= ~requestValue;
                // console.log(this._current_request);
-              // this.sendCommand(CommandType.COMMAND_NONE)
+               // this.sendCommand(CommandType.COMMAND_NONE)
                 return this.waitForSendLoopCheck(
                     this.actionMode,
                     CommandType.COMMAND_NONE
