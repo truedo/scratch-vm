@@ -1342,6 +1342,7 @@ class Scratch3Esp32Serial {
                             { text: Menu_colordetector.cyan[theLocale], value: '4'},
                             { text: Menu_colordetector.blue[theLocale], value: '5'},
                             { text: Menu_colordetector.purple[theLocale], value: '6'},
+                            { text: Menu_colordetector.none_color[theLocale], value: '7'},
                         ]
                     },
 
@@ -2645,6 +2646,7 @@ class Scratch3Esp32Serial {
         else if ((result == 0x04) && (col == '4')) result = true;
         else if ((result == 0x05) && (col == '5')) result = true;
         else if ((result == 0x06) && (col == '6')) result = true;
+        else if ((result == 0xfe) && (col == '7')) result = true;
         else result = false;
 
         return result;
@@ -2919,8 +2921,8 @@ class Scratch3Esp32Serial {
                     this.receiverState = this.StateLoading.Receiving;
                 } else {
                     this.receiverState = this.StateLoading.Failure;
-                    this.receiverMessage = "Error: Invalid Start Byte 1";
-                    console.log(this.receiverMessage);
+                    // this.receiverMessage = "Error: Invalid Start Byte 1";
+                    // console.log(this.receiverMessage);
                     return this.receiverState;
                 }
             } else if (this.receiverIndex === 1) {
@@ -2929,8 +2931,8 @@ class Scratch3Esp32Serial {
                     this.receiverBuffer = []; // 데이터 저장 버퍼 초기화
                 } else {
                     this.receiverState = this.StateLoading.Failure;
-                    this.receiverMessage = "Error: Invalid Start Byte 2";
-                    console.log(this.receiverMessage);
+                    // this.receiverMessage = "Error: Invalid Start Byte 2";
+                    // console.log(this.receiverMessage);
                     return this.receiverState;
                 }
             }

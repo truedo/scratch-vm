@@ -164,12 +164,12 @@ export const Form_move_stop = {
 };
 
 export const Form_move_dist = {
-    'en': 'Move [MOVE_DIST] cm in [MOVE_DIRECTION] direction at [MOVE_SPEED] speed',
-    'ko': '[MOVE_DIRECTION] 방향으로 [MOVE_SPEED] 속도로 거리만큼 [MOVE_DIST] cm 이동',
+    'en': 'Move [MOVE_DIST] cm in [MOVE_DIRECTION] at [MOVE_SPEED] speed',
+    'ko': '[MOVE_DIRECTION] 방향으로 [MOVE_SPEED] 속도로 [MOVE_DIST] cm 이동',
 };
 export const Form_move_dist_quick = {
-    'en': 'Quickly move [MOVE_DIST] cm in [MOVE_DIRECTION] direction',
-    'ko': '빠르게 [MOVE_DIRECTION] 방향으로 거리만큼 [MOVE_DIST] cm 이동',
+    'en': 'Move quickly [MOVE_DIST] cm in [MOVE_DIRECTION] direction',
+    'ko': '빠르게 [MOVE_DIRECTION] 방향으로 [MOVE_DIST] cm 이동',
 };
 
 export const Form_turn_angle = {
@@ -372,6 +372,7 @@ export const Menu_colordetector = {
     cyan: { en: 'cyan', ko: '청록' },
     blue: { en: 'blue', ko: '파랑' },
     purple: { en: 'purple', ko: '보라' },
+    none_color: { en: 'No color', ko: '색상 없음' },
 };
 
 export const Menu_detectorSelector = {

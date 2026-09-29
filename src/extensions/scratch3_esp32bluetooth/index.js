@@ -1374,6 +1374,7 @@ class Scratch3Esp32Bluetooth {
                         { text: Menu_colordetector.cyan[theLocale], value: '4'},
                         { text: Menu_colordetector.blue[theLocale], value: '5'},
                         { text: Menu_colordetector.purple[theLocale], value: '6'},
+                        { text: Menu_colordetector.none_color[theLocale], value: '7'},
                     ]
                 },
 
@@ -2696,6 +2697,7 @@ class Scratch3Esp32Bluetooth {
         else if ((result == 0x04) && (col == '4')) result = true;
         else if ((result == 0x05) && (col == '5')) result = true;
         else if ((result == 0x06) && (col == '6')) result = true;
+        else if ((result == 0xfe) && (col == '7')) result = true;
         else result = false;
 
         return result;
